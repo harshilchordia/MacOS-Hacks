@@ -1,0 +1,144 @@
+displayplacer "id:1E8C8743-6CDB-4A3B-AC64-1415044C8555+37D8832A-2D66-02CA-B9F7-8F30A301B230 origin:(-1920,0)" "id:A6E3B958-44F9-4AE8-9061-53C205DE7120 origin:(0,0)"
+
+
+
+
+HOW IT SHould be 
+
+displayplacer "id:1E8C8743-6CDB-4A3B-AC64-1415044C8555+37D8832A-2D66-02CA-B9F7-8F30A301B230 res:1920x1080 hz:60 color_depth:8 enabled:true scaling:off origin:(0,0) degree:0" "id:A6E3B958-44F9-4AE8-9061-53C205DE7120 res:1920x1080 hz:60 color_depth:8 enabled:true scaling:off origin:(-1920,0) degree:0"
+
+
+displayplacer "id:A6E3B958-44F9-4AE8-9061-53C205DE7120 res:1920x1080 hz:60 color_depth:8 enabled:true scaling:off origin:(0,0) degree:0" "id:1E8C8743-6CDB-4A3B-AC64-1415044C8555+37D8832A-2D66-02CA-B9F7-8F30A301B230 res:1920x1080 hz:60 color_depth:8 enabled:true scaling:off origin:(1920,0) degree:0"
+
+
+
+....
+
+
+displayplacer "id:1E8C8743-6CDB-4A3B-AC64-1415044C8555+37D8832A-2D66-02CA-B9F7-8F30A301B230 origin:(0,0) degree:0" "id:A6E3B958-44F9-4AE8-9061-53C205DE7120 origin:(1920,0) degree:0"
+
+
+
+
+
+
+
+////
+
+
+incorrect: displayplacer "id:A6E3B958-44F9-4AE8-9061-53C205DE7120 origin:(1920,0)" "id:1E8C8743-6CDB-4A3B-AC64-1415044C8555+37D8832A-2D66-02CA-B9F7-8F30A301B230 origin:(0,0)"
+
+
+correcT: 
+
+displayplacer "id:1E8C8743-6CDB-4A3B-AC64-1415044C8555 origin:(1920,0)" "id:A6E3B958-44F9-4AE8-9061-53C205DE7120+37D8832A-2D66-02CA-B9F7-8F30A301B230 origin:(0,0)"
+
+displayplacer "id:1E8C8743-6CDB-4A3B-AC64-1415044C8555+37D8832A-2D66-02CA-B9F7-8F30A301B230 origin:(1920,0)" "id:A6E3B958-44F9-4AE8-9061-53C205DE7120 origin:(0,0)"
+
+
+
+
+
+
+
+
+
+#!/usr/bin/env python3
+
+import subprocess
+import re
+
+# Run displayplacer list and get the last line
+result = subprocess.run(["displayplacer", "list"], capture_output=True, text=True)
+lines = result.stdout.strip().split("\n")
+last_line = lines[-1]
+
+print("Last line:")
+print(last_line)
+
+# Extract ID + origin pairs
+pattern = r'id:([^\s]+).*?origin:\(([^)]+)\)'
+matches = re.findall(pattern, last_line)
+
+display_ids = []
+display_origins = []
+id3 = None
+
+for index, (id_raw, origin_raw) in enumerate(matches):
+
+    origin = f"({origin_raw})"
+    display_origins.append(origin)
+
+    if index == 0:
+        # First display may contain '+'
+        if "+" in id_raw:
+            id_before, id_after = id_raw.split("+", 1)
+            display_ids.append(id_before)   # ID1 = before '+'
+            id3 = id_after                 # this becomes ID3
+        else:
+            display_ids.append(id_raw)
+    else:
+        # ID2 = raw ID2, but append +ID3 if exists
+        if id3:
+            display_ids.append(id_raw + "+" + id3)
+        else:
+            display_ids.append(id_raw)
+
+print("\nParsed:")
+print("ID1:", display_ids[0])
+print("ID2:", display_ids[1])
+print("ID3:", id3)
+print("Origins:", display_origins)
+
+# Build combined commands
+if len(display_ids) >= 2:
+
+    combined1 = f'id:{display_ids[0]} origin:{display_origins[0]}'
+    combined2 = f'id:{display_ids[1]} origin:{display_origins[1]}'
+
+    print("\nRunning:")
+    print(f'displayplacer "{combined1}" "{combined2}"')
+
+    subprocess.run(["displayplacer", combined1, combined2])
+
+else:
+    print("Not enough displays detected.")
+
+
+
+
+///asdfasdfsdfasdfsdaf
+
+
+
+import re
+import os
+
+# Extract the two display configs (between quotes)
+raw = os.popen("displayplacer list | tail -n1").read().strip()
+configs = re.findall(r'"([^"]+)"', raw)
+
+# Extract ID field cleanly
+def extract_ids(s):
+    # find the id:XXXXXXX part
+    m = re.search(r'id:([^\s]+)', s)
+    if not m:
+        return None, None
+
+    id_field = m.group(1)
+
+    # Split by "+"
+    if "+" in id_field:
+        main_id, extra_id = id_field.split("+", 1)
+        return main_id, extra_id
+    else:
+        return id_field, None
+
+# IDs
+ID1, _ = extract_ids(configs[0])
+ID2, ID3 = extract_ids(configs[1])
+
+print("Orignal String: ", configs)
+print("ID1:", ID1)
+print("ID2:", ID2)
+print("ID3:", ID3)
